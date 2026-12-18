@@ -24,7 +24,7 @@ def build_trade_plan(candidate: Dict, validation: Dict) -> Optional[Dict]:
     if vwap:
         targets.append(("VWAP", vwap))
     targets = sorted([t for t in targets if t[1] < price], key=lambda t: -t[1])
-    if not targets:
+    if not targets or (price - targets[0][1]) / (stop - price) < config.MIN_RR:
         return None
     return {'stop': stop, 'targets': targets}
 
@@ -120,9 +120,12 @@ def process_signal(candidate: Dict, validation: Dict) -> bool:
     try:
         plan = build_trade_plan(candidate, validation)
         if plan is None:
-            logger.info(f"{candidate['coin']}: sin objetivo por debajo del precio")
+            logger.info(f"{candidate['coin']}: descartada, sin objetivo válido o recorrido/riesgo menor que {config.MIN_RR:g}")
             return False
         funding = utils.fetch_funding_percent(candidate['symbol'])
+        if funding is not None and funding <= config.MIN_FUNDING_PERCENT:
+            logger.info(f"{candidate['coin']}: descartada, funding {funding:+.3f}% (shorts saturados)")
+            return False
         btc = utils.fetch_btc_context() if config.BTC_CONTEXT else None
         message = build_signal_message(candidate, validation, plan, funding, btc)
         success = utils.send_telegram_message(message)

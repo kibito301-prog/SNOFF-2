@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Huella de versión: se imprime al arrancar para detectar despliegues con archivos mezclados
-CODE_VERSION = "sosnoff-bots-bingx v1.2.0"
+CODE_VERSION = "sosnoff-bots-bingx v1.3.0"
 
 
 def _env(name: str, default: str = "") -> str:
@@ -78,3 +78,12 @@ SCAN_WORKERS = 8                 # Descargas en paralelo
 PUMP_WINDOW_HOURS = int(_env("PUMP_WINDOW_HOURS", "6"))        # El pump sigue "vivo" N horas
 MAX_RETRACE_PERCENT = float(_env("MAX_RETRACE_PERCENT", "30"))  # Si ya devolvió más, llegamos tarde
 BTC_CONTEXT = _env("BTC_CONTEXT", "true").lower() == "true"
+
+# ═══════════════════════════════════════════════════════
+# FILTROS EXTRA Y SEGUIMIENTO (v1.3)
+# ═══════════════════════════════════════════════════════
+MIN_RR = float(_env("MIN_RR", "1.0"))                              # Recorrido al objetivo / riesgo hasta el stop
+MIN_FUNDING_PERCENT = float(_env("MIN_FUNDING_PERCENT", "-0.3"))   # Funding más negativo = shorts saturados
+TRACK_SIGNALS = _env("TRACK_SIGNALS", "true").lower() == "true"
+TRACK_HOURS = float(_env("TRACK_HOURS", "24"))
+SIGNALS_FILE = _env("SIGNALS_FILE", "signals.json")

@@ -14,6 +14,7 @@ import utils
 import bot_scanner
 import bot_validator
 import bot_signal
+import tracker
 
 logging.basicConfig(
     level=logging.INFO,
@@ -41,6 +42,12 @@ def run_scan_cycle():
     logger.info("=" * 60)
     logger.info("🔄 Iniciando ciclo de escaneo")
     logger.info("=" * 60)
+
+    if config.TRACK_SIGNALS:
+        try:
+            tracker.update()
+        except Exception as e:
+            logger.error(f"Error en el seguimiento de señales: {e}")
 
     # ─────────────────────────────────────────────────
     # PASO 1: Bot 1 - Scanner
@@ -93,6 +100,8 @@ def run_scan_cycle():
         success = bot_signal.process_signal(item['candidate'], item['validation'])
         if success:
             last_signal_at[coin] = time.time()
+            if config.TRACK_SIGNALS:
+                tracker.add(item['candidate'], bot_signal.build_trade_plan(item['candidate'], item['validation']))
             sent += 1
             logger.info(f"📱 Señal de {coin} enviada a Telegram")
 

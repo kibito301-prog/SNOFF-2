@@ -58,7 +58,8 @@ def _wait_turn():
     time.sleep(slot - now)
 
 
-def fetch_ohlcv(symbol: str, timeframe: str = "1h", limit: int = 48) -> Optional[pd.DataFrame]:
+def fetch_ohlcv(symbol: str, timeframe: str = "1h", limit: int = 48,
+                since: Optional[int] = None) -> Optional[pd.DataFrame]:
     """
     Obtiene velas OHLCV de BingX y las convierte a DataFrame.
     symbol: formato "BTC/USDT:USDT" para perpetuos
@@ -66,7 +67,7 @@ def fetch_ohlcv(symbol: str, timeframe: str = "1h", limit: int = 48) -> Optional
     try:
         exchange = get_exchange()
         _wait_turn()
-        ohlcv = exchange.fetch_ohlcv(symbol, timeframe, limit=limit)
+        ohlcv = exchange.fetch_ohlcv(symbol, timeframe, since=since, limit=limit)
         df = pd.DataFrame(ohlcv, columns=['timestamp', 'open', 'high', 'low', 'close', 'volume'])
         df['timestamp'] = pd.to_datetime(df['timestamp'], unit='ms')
         return df

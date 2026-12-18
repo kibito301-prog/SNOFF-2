@@ -85,6 +85,9 @@ Usa Python 3.11 (ver `.python-version`).
 
 **Bot 3 — Signal**: stop = máximo + 1 ATR (mínimo 2%); objetivos 50% del pump y VWAP; añade funding y régimen de volatilidad de BTC (informativos).
 
+## 📋 Seguimiento y filtros (v1.3)
+Cada señal se registra y, al tocar el objetivo, el stop o pasar `TRACK_HOURS`, llega un mensaje **RESULTADO** con el acumulado en R. Se descartan las entradas con recorrido/riesgo menor que `MIN_RR` y las de funding menor que `MIN_FUNDING_PERCENT`. Para conservar el historial entre despliegues, monta un Volume en Railway y pon `SIGNALS_FILE=/data/signals.json`.
+
 ## 🧪 Backtest
 ```bash
 python backtest.py --days 30          # reglas nuevas
@@ -125,6 +128,7 @@ sosnoff-bots-bingx/
 ├── bot_validator.py
 ├── bot_signal.py
 ├── backtest.py
+├── tracker.py
 └── main.py
 ```
 
