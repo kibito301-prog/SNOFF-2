@@ -77,22 +77,25 @@ Usa Python 3.11 (ver `.python-version`).
 - El precio no ha devuelto más de `MAX_RETRACE_PERCENT` del movimiento
 - Volumen 24h ≥ `MIN_VOLUME_24H_USDT`
 
-**Bot 2 — Validator** (solo velas cerradas; `MIN_VOTES_REQUIRED` de 4 y última vela roja):
+**Bot 2 — Validator** (solo velas cerradas; `MIN_VOTES_REQUIRED` de 5 y última vela roja):
 1. Volumen < 50% del pico de 12 velas
-2. Mecha superior larga cerca del máximo (2 últimas velas)
+2. Rechazo cerca del máximo: mecha superior larga o envolvente bajista
 3. Precio ≥ 2 ATR sobre el VWAP (20 velas)
 4. Cierre por debajo del mínimo de la vela anterior
+5. Presión compradora agotada: el modelo de volumen (cierre dentro del rango + color) llegó a ≥ 58% de compra en 6 velas y acaba de cruzar por debajo de 50% (`REQUIRE_PRESSURE_FLIP=true` lo exige siempre)
 
 **Bot 3 — Signal**: stop = máximo + 1 ATR (mínimo 2%); objetivos 50% del pump y VWAP; añade funding y régimen de volatilidad de BTC (informativos).
 
-## 📋 Seguimiento y filtros (v1.3)
-Cada señal se registra y, al tocar el objetivo, el stop o pasar `TRACK_HOURS`, llega un mensaje **RESULTADO** con el acumulado en R. Se descartan las entradas con recorrido/riesgo menor que `MIN_RR` y las de funding menor que `MIN_FUNDING_PERCENT`. Para conservar el historial entre despliegues, monta un Volume en Railway y pon `SIGNALS_FILE=/data/signals.json`.
+## 📋 Seguimiento y estadísticas
+Cada señal se mide contra 1R, 2R y 3R (1R = distancia entre la entrada y el stop). Al tocar el stop, llegar a 3R o cumplirse `TRACK_HOURS`, llega un mensaje **RESULTADO** con el % de señales que llegaron a cada nivel y la esperanza en R, descontando `COST_PERCENT`. Se descartan las entradas con stop a más de `MAX_STOP_ATR` ATR, con recorrido/riesgo menor que `MIN_RR` o con funding menor que `MIN_FUNDING_PERCENT`. Para conservar el historial entre despliegues, monta un Volume en Railway y pon `SIGNALS_FILE=/data/signals.json`.
 
 ## 🧪 Backtest
 ```bash
-python backtest.py --days 30          # reglas nuevas
-python backtest.py --days 30 --old    # reglas v1.0, para comparar
+python backtest.py --days 30            # reglas actuales
+python backtest.py --days 30 --old      # reglas v1.0
+python backtest.py --days 30 --compare  # variantes de parámetros sobre los mismos datos
 ```
+Con menos de ~30 señales el resultado no es concluyente, y probar muchas variantes sobre los mismos datos favorece el sobreajuste.
 
 ## ⚙️ Parámetros
 

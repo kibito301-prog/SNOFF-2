@@ -77,9 +77,9 @@ def run_scan_cycle():
                 'candidate': candidate,
                 'validation': validation
             })
-            logger.info(f"✅ {candidate['coin']} VALIDADO ({validation['affirmative_count']}/4 votos)")
+            logger.info(f"✅ {candidate['coin']} VALIDADO ({validation['affirmative_count']}/{len(validation['votes'])} votos)")
         else:
-            logger.info(f"❌ {candidate['coin']} rechazado ({validation['affirmative_count']}/4 votos)")
+            logger.info(f"❌ {candidate['coin']} rechazado ({validation['affirmative_count']}/{len(validation['votes'])} votos)")
 
     if not validated:
         logger.info("💤 Ningún candidato pasó la validación. Durmiendo...")

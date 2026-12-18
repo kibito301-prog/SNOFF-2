@@ -293,3 +293,15 @@ def fetch_btc_context() -> Optional[str]:
     except Exception as e:
         logger.warning(f"Sin contexto BTC: {e}")
         return None
+
+
+def buy_pressure(df: pd.DataFrame, period: int = 8) -> pd.Series:
+    """
+    % de volumen "comprador" (modelo híbrido de Volume Pressure Plus): mezcla dónde cierra
+    la vela dentro de su rango y su color. Más de 50 = domina la compra.
+    """
+    rng = (df['high'] - df['low']).clip(lower=1e-12)
+    by_location = df['volume'] * (df['close'] - df['low']) / rng
+    by_color = df['volume'] * ((df['close'] > df['open']).astype(float) + 0.5 * (df['close'] == df['open']))
+    buy = (by_location + by_color) / 2
+    return 100 * buy.rolling(period).mean() / df['volume'].rolling(period).mean()

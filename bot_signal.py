@@ -13,20 +13,25 @@ logger = logging.getLogger(__name__)
 
 
 def build_trade_plan(candidate: Dict, validation: Dict) -> Optional[Dict]:
-    """Stop y objetivos. Devuelve None si no queda ningún objetivo por debajo del precio."""
+    """Stop, objetivos y niveles R. Devuelve None si la operación no cumple los filtros de riesgo."""
     price = candidate['price']
     peak = candidate['high_24h']
-    # Stop: máximo + 1 ATR (mínimo 2%). Más volatilidad = stop más lejos = menos tamaño
-    stop = peak + max(validation.get('atr') or 0, peak * 0.02)
+    atr = validation.get('atr') or 0
+    # Stop: máximo + STOP_ATR_BUFFER ATR (mínimo 2%). Más volatilidad = stop más lejos = menos tamaño
+    stop = peak + max(config.STOP_ATR_BUFFER * atr, peak * 0.02)
+    risk = stop - price
+    if risk <= 0 or (atr > 0 and risk > config.MAX_STOP_ATR * atr):
+        return None
 
     targets = [("50% del pump", (peak + candidate['base_price']) / 2)]
     vwap = validation.get('vwap')
     if vwap:
         targets.append(("VWAP", vwap))
     targets = sorted([t for t in targets if t[1] < price], key=lambda t: -t[1])
-    if not targets or (price - targets[0][1]) / (stop - price) < config.MIN_RR:
+    if not targets or (price - targets[0][1]) / risk < config.MIN_RR:
         return None
-    return {'stop': stop, 'targets': targets}
+    r_levels = [(k, price - k * risk) for k in (1, 2, 3) if price - k * risk > 0]
+    return {'stop': stop, 'targets': targets, 'r_levels': r_levels}
 
 
 def build_signal_message(candidate: Dict, validation: Dict, plan: Dict,
@@ -59,6 +64,10 @@ def build_signal_message(candidate: Dict, validation: Dict, plan: Dict,
         warn = " ⚠️ los shorts pagan: riesgo de squeeze" if funding < 0 else " (a favor del short)"
         funding_line = f"\n  • Funding: <b>{funding:+.4f}%</b>{warn}"
     btc_line = f"\n  • BTC: {btc}" if btc else ""
+    p_peak, p_now = validation.get('pressure_peak'), validation.get('pressure_now')
+    pressure_line = (f"\n  • Presión compradora: pico {p_peak:.0f}% → ahora {p_now:.0f}%"
+                     if p_peak is not None and p_peak == p_peak and p_now == p_now else "")
+    r_line = " · ".join(f"{k}R <code>${v:.8f}</code>" for k, v in plan['r_levels'])
 
     # Timestamp
     now = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
@@ -81,16 +90,17 @@ def build_signal_message(candidate: Dict, validation: Dict, plan: Dict,
   • Precio actual: <code>${price:.8f}</code>
   • Subida 24h (pico reciente): <b>+{pump_pct:.1f}%</b> 🔥
   • RSI (14): <b>{rsi:.1f}</b> (pico reciente {candidate["rsi_peak"]:.1f})
-  • Máximo 24h: <code>${high_24h:.8f}</code>{funding_line}{btc_line}
+  • Máximo 24h: <code>${high_24h:.8f}</code>{pressure_line}{funding_line}{btc_line}
 
 ✅ <b>VALIDACIÓN (Bot 2)</b>
-  • Votos afirmativos: <b>{validation['affirmative_count']}/4</b>
+  • Votos afirmativos: <b>{validation['affirmative_count']}/{len(validation['votes'])}</b>
 {reasons_text}
 
 💰 <b>OPERACIÓN SUGERIDA (SHORT)</b>
   • Entrada: <code>${price:.8f}</code>
   • Stop Loss: <code>${stop_price:.8f}</code> ({risk_pct:.2f}% en contra)
 {target_lines}
+  • Niveles R (1R = riesgo hasta el stop): {r_line}
   • Risk/Reward: <b>1:{rr_ratio:.2f}</b>
 
 🎯 <b>TAMAÑO DE POSICIÓN (Sosnoff)</b>

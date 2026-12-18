@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Huella de versión: se imprime al arrancar para detectar despliegues con archivos mezclados
-CODE_VERSION = "sosnoff-bots-bingx v1.3.0"
+CODE_VERSION = "sosnoff-bots-bingx v1.4.0"
 
 
 def _env(name: str, default: str = "") -> str:
@@ -87,3 +87,14 @@ MIN_FUNDING_PERCENT = float(_env("MIN_FUNDING_PERCENT", "-0.3"))   # Funding má
 TRACK_SIGNALS = _env("TRACK_SIGNALS", "true").lower() == "true"
 TRACK_HOURS = float(_env("TRACK_HOURS", "24"))
 SIGNALS_FILE = _env("SIGNALS_FILE", "signals.json")
+
+# ═══════════════════════════════════════════════════════
+# PRESIÓN DE VOLUMEN Y STOP (v1.4, ideas de Volume Pressure Plus)
+# ═══════════════════════════════════════════════════════
+PRESSURE_PERIOD = 8              # Velas para repartir el volumen entre compra y venta
+PRESSURE_EXHAUST = 58.0          # La presión compradora llegó a este % en las últimas 6 velas...
+PRESSURE_FLIP = 50.0             # ...y ahora cruzó por debajo de este %
+REQUIRE_PRESSURE_FLIP = _env("REQUIRE_PRESSURE_FLIP", "false").lower() == "true"
+STOP_ATR_BUFFER = float(_env("STOP_ATR_BUFFER", "1.0"))   # Stop = máximo + N ATR (mínimo 2%)
+MAX_STOP_ATR = float(_env("MAX_STOP_ATR", "4.0"))         # Descarta si el stop queda a más de N ATR
+COST_PERCENT = float(_env("COST_PERCENT", "0.2"))         # Comisiones + deslizamiento, ida y vuelta

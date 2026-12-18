@@ -23,15 +23,17 @@ def detect_pump(df: pd.DataFrame) -> Optional[Dict]:
     cuando el RSI ya ha empezado a bajar.
     """
     window = config.PUMP_WINDOW_HOURS
-    if len(df) < 24 + window:
+    if len(df) < 22:
         return None
 
-    changes = (df['close'].pct_change(24) * 100).tail(window)
+    # Con menos de 24 velas (moneda recién listada) la base es el primer cierre
+    base_series = df['close'].shift(24).fillna(df['close'].iloc[0])
+    changes = ((df['close'] / base_series - 1) * 100).tail(window)
     if not (changes.max() >= config.PUMP_THRESHOLD_PERCENT):
         return None
 
     price = float(df['close'].iloc[-1])
-    base = float(df['close'].shift(24).loc[changes.idxmax()])
+    base = float(base_series.loc[changes.idxmax()])
     peak = float(df['high'].tail(24).max())
     if peak <= base or (peak - price) / (peak - base) * 100 > config.MAX_RETRACE_PERCENT:
         return None
